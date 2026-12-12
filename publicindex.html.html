@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo & Kiểm Tra Mã Hóa Chất</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; padding: 16px; }
+    .card { max-width: 680px; margin: 20px auto; background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    h2 { margin-top: 0; font-size: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; color: #374151; }
+    input, select, button { width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 15px; }
+    input, select { border: 1px solid #d1d5db; background: #fff; }
+    button { border: none; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; margin-top: 14px; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #4b5563; }
+    button.outline { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs button { margin-top: 0; flex: 1; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .topbar button { width: auto; margin: 0; padding: 6px 12px; font-size: 13px; background: #ef4444; }
+    .hidden { display: none; }
+    .msg-err { color: #dc2626; font-size: 14px; margin-top: 10px; }
+    .code-list { margin-top: 16px; max-height: 320px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; }
+    .code-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f3f4f6; font-family: monospace; font-size: 14px; }
+    .code-item button { width: auto; margin: 0; padding: 4px 10px; font-size: 12px; }
+    .verify-box { margin-top: 16px; padding: 14px; border-radius: 8px; background: #f9fafb; border: 1px solid #e5e7eb; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP -->
+  <div id="loginBox" class="card">
+    <h2>Đăng nhập hệ thống tạo mã</h2>
+    <label>Tài khoản</label>
+    <input id="username" type="text" placeholder="Nhập tài khoản" autocomplete="username" />
+    <label>Mật khẩu</label>
+    <input id="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
+    <button onclick="login()">Đăng nhập</button>
+    <div id="loginErr" class="msg-err"></div>
+  </div>
+
+  <!-- MÀN HÌNH CHÍNH -->
+  <div id="appBox" class="card hidden">
+    <div class="topbar">
+      <strong id="welcomeText">Hệ thống mã nội bộ</strong>
+      <button onclick="logout()">Đăng xuất</button>
+    </div>
+
+    <div class="tabs">
+      <button id="tabGenBtn" onclick="switchTab('gen')">Tạo mã mới</button>
+      <button id="tabVerBtn" class="outline" onclick="switchTab('ver')">Kiểm tra mã</button>
+    </div>
+
+    <!-- TAB 1: TẠO MÃ -->
+    <div id="genTab">
+      <div class="row">
+        <div>
+          <label>Loại hóa chất</label>
+          <select id="productId">
+            <option value="1">ISO 3P</option>
+            <option value="2">LYSE CBC</option>
+            <option value="3">LYSE DIFF</option>
+            <option value="4">CLEANER</option>
+          </select>
+        </div>
+        <div>
+          <label>Dung tích (ml)</label>
+          <input id="volumeMl" type="number" value="20000" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Số lô (Lot)</label>
+          <input id="lot" type="number" value="202612" />
+        </div>
+        <div>
+          <label>Hạn sử dụng</label>
+          <input id="expiryDate" type="date" value="2029-12-10" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Bắt đầu từ thùng số</label>
+          <input id="startSeq" type="number" value="1" min="1" />
+        </div>
+        <div>
+          <label>Số lượng mã cần tạo</label>
+          <input id="quantity" type="number" value="3" min="1" max="500" />
+        </div>
+      </div>
+
+      <button onclick="generateCodes()">Tạo danh sách mã</button>
+      <div id="genErr" class="msg-err"></div>
+
+      <div id="resultArea" class="hidden">
+        <div class="row">
+          <button class="secondary" onclick="copyAll()">Copy tất cả</button>
+          <button class="outline" onclick="exportCSV()">Tải file CSV (In Code 128)</button>
+        </div>
+        <div id="codeList" class="code-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: KIỂM TRA / GIẢI MÃ -->
+    <div id="verTab" class="hidden">
+      <label>Nhập hoặc quét chuỗi 32 ký tự (nhấn Enter)</label>
+      <input id="scanInput" type="text" placeholder="Quét tem Code 128 hoặc dán mã vào đây..." />
+      <button onclick="verifyCode()">Kiểm tra mã</button>
+      <div id="verifyResult" class="verify-box hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    let lastGenerated = [];
+
+    function getToken() {
+      return sessionStorage.getItem("auth_token");
+    }
+
+    function showApp() {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("appBox").classList.remove("hidden");
+      document.getElementById("welcomeText").textContent = "Xin chào, " + (sessionStorage.getItem("auth_user") || "");
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      location.reload();
+    }
+
+    function switchTab(tab) {
+      const isGen = tab === "gen";
+      document.getElementById("genTab").classList.toggle("hidden", !isGen);
+      document.getElementById("verTab").classList.toggle("hidden", isGen);
+      document.getElementById("tabGenBtn").className = isGen ? "" : "outline";
+      document.getElementById("tabVerBtn").className = isGen ? "outline" : "";
+      if (!isGen) document.getElementById("scanInput").focus();
+    }
+
+    async function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const errBox = document.getElementById("loginErr");
+      errBox.textContent = "";
+
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        errBox.textContent = data.message || "Đăng nhập thất bại.";
+        return;
+      }
+      sessionStorage.setItem("auth_token", data.token);
+      sessionStorage.setItem("auth_user", data.username);
+      showApp();
+    }
+
+    async function generateCodes() {
+      const errBox = document.getElementById("genErr");
+      errBox.textContent = "";
+
+      const dateVal = document.getElementById("expiryDate").value; // YYYY-MM-DD
+      if (!dateVal) { errBox.textContent = "Vui lòng chọn hạn sử dụng."; return; }
+      const [y, m, d] = dateVal.split("-");
+
+      const payload = {
+        product_id: Number(document.getElementById("productId").value),
+        volume_ml: Number(document.getElementById("volumeMl").value),
+        lot: Number(document.getElementById("lot").value),
+        expiry_date: `${d}/${m}/${y}`,
+        start_seq: Number(document.getElementById("startSeq").value),
+        quantity: Number(document.getElementById("quantity").value),
+      };
+
+      const res = await fetch("/api/reagents/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + getToken() },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) return logout();
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        errBox.textContent = data.message || "Không tạo được mã.";
+        return;
+      }
+
+      lastGenerated = data.codes;
+      const list = document.getElementById("codeList");
+      list.innerHTML = lastGenerated
+        .map(item => `
+          <div class="code-item">
+            <span>#${item.seq}   <b>${item.code}</b></span>
+            <button class="outline" onclick="navigator.clipboard.writeText('${item.code}')">Copy</button>
+          </div>
+        `).join("");
+      document.getElementById("resultArea").classList.remove("hidden");
+    }
+
+    function copyAll() {
+      const text = lastGenerated.map(x => x.code).join("\n");
+      navigator.clipboard.writeText(text);
+      alert(`Đã copy ${lastGenerated.length} mã.`);
+    }
+
+    function exportCSV() {
+      const rows = ["STT,Code", ...lastGenerated.map(x => `${x.seq},${x.code}`)];
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ma_hoa_chat_lot_${document.getElementById("lot").value}.csv`;
+      a.click();
+    }
+
+    async function verifyCode() {
+      const input = document.getElementById("scanInput");
+      const code = input.value.trim();
+      const box = document.getElementById("verifyResult");
+      if (!code) return;
+
+      const res = await fetch("/api/reagents/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + getToken() },
+        body: JSON.stringify({ code }),
+      });
+      if (res.status === 401) return logout();
+      const result = await res.json();
+      box.classList.remove("hidden");
+
+      if (!res.ok || !result.success) {
+        box.innerHTML = `<b style="color:#dc2626">KHÔNG HỢP LỆ:</b> ${result.message}`;
+        return;
+      }
+      const d = result.data;
+      const st = d.is_expired ? '<b style="color:#dc2626">ĐÃ HẾT HẠN</b>' : '<b style="color:#16a34a">HỢP LỆ</b>';
+      box.innerHTML = `
+        <div>Trạng thái: ${st}</div>
+        <div>Hóa chất: <b>${d.product_name}</b> (${d.volume_l} lít)</div>
+        <div>Số lô: <b>${d.lot}</b> | Hạn dùng: <b>${d.expiry_date}</b> | Thùng số: <b>#${d.seq}</b></div>
+      `;
+      input.select();
+    }
+
+    document.getElementById("scanInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") verifyCode();
+    });
+    document.getElementById("password").addEventListener("keydown", e => {
+      if (e.key === "Enter") login();
+    });
+
+    if (getToken()) showApp();
+  </script>
+</body>
+</html>
